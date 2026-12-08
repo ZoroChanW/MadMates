@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "MadMates",
+    "slug": "madmates",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.zorochan.madmates",
+      "versionCode": 1,
+      "permissions": []
+    }
+  }
+}
