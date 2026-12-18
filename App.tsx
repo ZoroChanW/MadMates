@@ -48,7 +48,7 @@ function AppButton({ title, onPress, secondary = false, danger = false, disabled
   return (
     <TouchableOpacity activeOpacity={0.82} disabled={disabled} onPress={onPress}
       style={[styles.button, secondary && styles.buttonSecondary, danger && styles.buttonDanger, disabled && { opacity: 0.4 }]}>
-      <Text style={[styles.buttonText, secondary && { color: C.text }]}>{title}</Text>
+      <Text style={[styles.buttonText, (secondary || danger) && { color: C.text }]}>{title}</Text>
     </TouchableOpacity>
   );
 }
@@ -65,7 +65,7 @@ function Header({ title, onBack }: { title: string; onBack?: () => void }) {
 
 export default function App() {
   const { width } = useWindowDimensions();
-  const [fontsLoaded] = useFonts({ Vazirmatn_400Regular, Vazirmatn_700Bold });
+  useFonts({ Vazirmatn_400Regular, Vazirmatn_700Bold });
   const compact = width < 370;
   const tapSound = useAudioPlayer(require('./assets/sfx/tap.wav'));
   const correctSound = useAudioPlayer(require('./assets/sfx/correct.wav'));
@@ -422,7 +422,7 @@ const styles = StyleSheet.create({
   numberGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12, maxWidth: 330, marginTop: 26 },
   numberButton: { width: 92, height: 82, borderRadius: 18, backgroundColor: C.panel2, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
   numberButtonText: { color: C.text, fontSize: 34, fontWeight: '900' },
-  cardHint: { color: C.muted, fontSize: 12, marginTop: 22 },
+  cardHint: { color: C.muted, fontSize: 14, marginTop: 14 },
   mutedCenter: { color: C.muted, fontSize: 11, textAlign: 'center', lineHeight: 19, marginBottom: 17, paddingHorizontal: 8 },
   button: { backgroundColor: C.purple2, borderRadius: 15, minHeight: 58, width: '100%', alignItems: 'center', justifyContent: 'center', marginTop: 10, borderWidth: 1, borderColor: '#FFFFFF' },
   buttonSecondary: { backgroundColor: C.panel, borderColor: C.border },
