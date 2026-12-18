@@ -5,7 +5,9 @@ import {
 } from 'react-native';
 import { useAudioPlayer } from 'expo-audio';
 import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
-import { useFonts, Vazirmatn_400Regular, Vazirmatn_700Bold } from '@expo-google-fonts/vazirmatn';
+import { useFonts } from '@expo-google-fonts/vazirmatn/useFonts';
+import { Vazirmatn_400Regular } from '@expo-google-fonts/vazirmatn/400Regular';
+import { Vazirmatn_700Bold } from '@expo-google-fonts/vazirmatn/700Bold';
 
 type Screen = 'home' | 'tenSetup' | 'tenClue' | 'tenGuess' | 'tenCheck' | 'spySetup' | 'spyDeal' | 'spyDiscussion';
 type Category = 'همه‌چی' | 'فیلم و سریال' | 'خوراکی' | 'مکان‌ها' | 'اشیا';
