@@ -376,7 +376,7 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: C.bg },
+  safe: { flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 24) : 0 },
   homeContent: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 18, flexGrow: 1 },
   brandRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, marginBottom: 16 },
   logo: { width: 48, height: 48, borderRadius: 15, backgroundColor: C.purple2, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#E5E5E5' },
