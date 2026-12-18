@@ -26,6 +26,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # expo-audio relies on expo-asset. Installing it as a direct SDK-matched
+      # dependency avoids malformed transitive autolinking metadata in Gradle.
+      - name: Install SDK-compatible Expo asset module
+        run: npx expo install expo-asset
+
       - name: Check Expo dependency versions
         run: npx expo install --check
 
