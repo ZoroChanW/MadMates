@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import {
   SafeAreaView, View, Text, TouchableOpacity, StyleSheet, ScrollView,
-  TextInput, StatusBar, Alert, KeyboardAvoidingView, Platform
+  TextInput, StatusBar, Alert, KeyboardAvoidingView, Platform, useWindowDimensions
 } from 'react-native';
+import { useAudioPlayer } from 'expo-audio';
 import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
 
-type Screen = 'home' | 'ten' | 'spySetup' | 'spyDeal' | 'spyDiscussion';
+type Screen = 'home' | 'tenSetup' | 'tenClue' | 'tenGuess' | 'tenCheck' | 'spySetup' | 'spyDeal' | 'spyDiscussion';
 type Category = 'همه‌چی' | 'فیلم و سریال' | 'خوراکی' | 'مکان‌ها' | 'اشیا';
 
 const C = {
@@ -20,29 +21,6 @@ const C = {
   muted: '#A99EAF',
   green: '#8CC7A0',
 };
-
-const tenPrompts = [
-  '۱۰ از ۱۰، ولی همیشه وسط فیلم سؤال می‌پرسه.',
-  '۱۰ از ۱۰، ولی با گربه‌ها بهتر از آدم‌ها ارتباط می‌گیره.',
-  '۱۰ از ۱۰، ولی هر بار می‌گه «۵ دقیقه دیگه» و نیم ساعت طول می‌کشه.',
-  '۱۰ از ۱۰، ولی تمام آهنگ‌ها رو با صدای بلند اشتباه می‌خونه.',
-  '۱۰ از ۱۰، ولی از هر چیزی عکس می‌گیره؛ حتی از دیوار.',
-  '۱۰ از ۱۰، ولی هیچ‌وقت نمی‌تونه تصمیم بگیره چی سفارش بده.',
-  '۱۰ از ۱۰، ولی اسپویل فیلم رو اتفاقی لو می‌ده.',
-  '۱۰ از ۱۰، ولی همیشه فکر می‌کنه حق با اونه.',
-  '۱۰ از ۱۰، ولی پیام‌ها رو توی ذهنش جواب می‌ده و یادش می‌ره بفرسته.',
-  '۱۰ از ۱۰، ولی از زنگ تلفن وحشت داره.',
-  '۱۰ از ۱۰، ولی هر هفته یه علاقه‌ی جدید پیدا می‌کنه.',
-  '۱۰ از ۱۰، ولی توی بازی‌ها بیش از حد جدی می‌شه.',
-  '۱۰ از ۱۰، ولی موقع عصبانیت سکوت می‌کنه.',
-  '۱۰ از ۱۰، ولی اسم همه رو اشتباه صدا می‌زنه.',
-  '۱۰ از ۱۰، ولی همیشه دیر می‌رسه و می‌گه مسیر شلوغ بود.',
-  '۱۰ از ۱۰، ولی نصف شب تصمیم می‌گیره زندگی‌ش رو از نو شروع کنه.',
-  '۱۰ از ۱۰، ولی هیچ‌وقت شارژر همراهش نداره.',
-  '۱۰ از ۱۰، ولی از انتخاب فیلم بیشتر از خود فیلم دیدن لذت می‌بره.',
-  '۱۰ از ۱۰، ولی توی جمع فقط با یک نفر حرف می‌زنه.',
-  '۱۰ از ۱۰، ولی هر بحثی رو به فلسفه می‌کشونه.'
-];
 
 const words: Record<Exclude<Category, 'همه‌چی'>, string[]> = {
   'فیلم و سریال': ['جوکر', 'ارباب حلقه‌ها', 'شرلوک', 'بریکینگ بد', 'هری پاتر', 'تایتانیک', 'ماتریکس'],
@@ -79,9 +57,21 @@ function Header({ title, onBack }: { title: string; onBack?: () => void }) {
 }
 
 export default function App() {
+  const { width } = useWindowDimensions();
+  const compact = width < 370;
+  const tapSound = useAudioPlayer(require('./assets/sfx/tap.wav'));
+  const correctSound = useAudioPlayer(require('./assets/sfx/correct.wav'));
+  const wrongSound = useAudioPlayer(require('./assets/sfx/wrong.wav'));
+  const playSound = (player: typeof tapSound) => { try { player.seekTo(0); player.play(); } catch {} };
   const [screen, setScreen] = useState<Screen>('home');
-  const [prompt, setPrompt] = useState(tenPrompts[0]);
-  const [usedPrompts, setUsedPrompts] = useState<number[]>([]);
+  const [teamNames, setTeamNames] = useState(['تیم بنفش', 'تیم قرمز']);
+  const [teamPlayers, setTeamPlayers] = useState([['بازیکن ۱', 'بازیکن ۲'], ['بازیکن ۳', 'بازیکن ۴']]);
+  const [scores, setScores] = useState([0, 0]);
+  const [activeTeam, setActiveTeam] = useState(0);
+  const [speakerIndex, setSpeakerIndex] = useState([0, 0]);
+  const [secretNumber, setSecretNumber] = useState(1);
+  const [guess, setGuess] = useState<number | null>(null);
+  const [turnNumber, setTurnNumber] = useState(1);
   const [players, setPlayers] = useState(['بازیکن ۱', 'بازیکن ۲', 'بازیکن ۳', 'بازیکن ۴']);
   const [category, setCategory] = useState<Category>('همه‌چی');
   const [spyCount, setSpyCount] = useState(1);
@@ -93,15 +83,21 @@ export default function App() {
 
   const validPlayers = useMemo(() => players.map(p => p.trim()).filter(Boolean), [players]);
 
-  const nextPrompt = () => {
-    let available = tenPrompts.map((_, i) => i).filter(i => !usedPrompts.includes(i));
-    if (available.length === 0) {
-      available = tenPrompts.map((_, i) => i);
-      setUsedPrompts([]);
-    }
-    const index = randomItem(available);
-    setPrompt(tenPrompts[index]);
-    setUsedPrompts(prev => [...prev, index]);
+  const startTen = () => {
+    setScores([0, 0]); setActiveTeam(0); setSpeakerIndex([0, 0]); setTurnNumber(1);
+    setSecretNumber(1 + Math.floor(Math.random() * 9)); setGuess(null);
+    playSound(tapSound); setScreen('tenClue');
+  };
+  const beginGuess = () => { playSound(tapSound); setGuess(null); setScreen('tenGuess'); };
+  const submitGuess = (value: number) => { setGuess(value); playSound(tapSound); setScreen('tenCheck'); };
+  const finishTenTurn = (wasCorrect: boolean) => {
+    playSound(wasCorrect ? correctSound : wrongSound);
+    if (wasCorrect) setScores(prev => prev.map((score, i) => i === activeTeam ? score + 1 : score));
+    const nextTeam = activeTeam === 0 ? 1 : 0;
+    setActiveTeam(nextTeam);
+    setSpeakerIndex(prev => prev.map((idx, i) => i === activeTeam ? 1 - idx : idx));
+    setSecretNumber(1 + Math.floor(Math.random() * 9)); setTurnNumber(n => n + 1);
+    setGuess(null); setScreen('tenClue');
   };
 
   const startSpy = () => {
@@ -143,7 +139,7 @@ export default function App() {
       <ExpoStatusBar style="light" />
       <StatusBar barStyle="light-content" backgroundColor={C.bg} />
       {screen === 'home' && (
-        <ScrollView contentContainerStyle={styles.homeContent}>
+        <ScrollView contentContainerStyle={[styles.homeContent, { paddingHorizontal: compact ? 15 : 22, width: '100%', alignSelf: 'center' }]}><View style={{ width: '100%', maxWidth: 560, alignSelf: 'center' }}>
           <View style={styles.brandRow}>
             <View style={styles.logo}><Text style={styles.logoText}>M</Text></View>
             <View>
@@ -158,12 +154,12 @@ export default function App() {
             <View style={styles.heroOrb} />
           </View>
           <Text style={styles.sectionTitle}>بازی‌ها <Text style={styles.sectionCount}>۰۲</Text></Text>
-          <TouchableOpacity style={styles.gameCard} activeOpacity={0.85} onPress={() => { nextPrompt(); setScreen('ten'); }}>
+          <TouchableOpacity style={styles.gameCard} activeOpacity={0.85} onPress={() => setScreen('tenSetup')}>
             <View style={[styles.gameIcon, { backgroundColor: '#38223E' }]}><Text style={styles.gameIconText}>10</Text></View>
             <View style={styles.gameInfo}>
               <Text style={styles.gameTitle}>۱۰ از ۱۰، ولی...</Text>
-              <Text style={styles.gameDesc}>چقدر می‌ارزه؟ بحث کنین و امتیاز بدین.</Text>
-              <Text style={styles.gameMeta}>۲+ بازیکن  ·  بدون محدودیت</Text>
+              <Text style={styles.gameDesc}>عدد رو با یه سناریو به هم‌تیمی‌ات برسون!</Text>
+              <Text style={styles.gameMeta}>۴ بازیکن · ۲ تیم دونفره</Text>
             </View>
             <Text style={styles.chevron}>‹</Text>
           </TouchableOpacity>
@@ -176,24 +172,94 @@ export default function App() {
             </View>
             <Text style={styles.chevron}>‹</Text>
           </TouchableOpacity>
-          <View style={styles.footer}><Text style={styles.footerText}>نسخه‌ی آزمایشی ۰.۱ · ساخته‌شده برای دورهمی‌ها</Text></View>
+          <View style={styles.footer}><Text style={styles.footerText}>نسخه‌ی آزمایشی ۰.۲ · ساخته‌شده برای دورهمی‌ها</Text></View>
+          </View>
         </ScrollView>
       )}
 
-      {screen === 'ten' && (
+
+      {screen === 'tenSetup' && (
+        <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <Header title="تنظیم بازی ۱۰ از ۱۰" onBack={resetToHome} />
+          <ScrollView contentContainerStyle={[styles.setupContent, { paddingBottom: 36 }]}>
+            <Text style={styles.setupTitle}>دو تیم، چهار بازیکن</Text>
+            <Text style={styles.setupSub}>اسم تیم‌ها و بازیکن‌ها رو وارد کنین.</Text>
+            {[0, 1].map(team => (
+              <View key={team} style={[styles.teamSetupCard, { borderColor: team === 0 ? C.purple2 : '#75404D' }]}>
+                <TextInput value={teamNames[team]} onChangeText={v => setTeamNames(prev => prev.map((x,i) => i === team ? v : x))}
+                  style={styles.teamNameInput} textAlign="right" placeholder={team === 0 ? 'نام تیم اول' : 'نام تیم دوم'} placeholderTextColor={C.muted}/>
+                {[0, 1].map(player => (
+                  <TextInput key={player} value={teamPlayers[team][player]}
+                    onChangeText={v => setTeamPlayers(prev => prev.map((row,i) => i === team ? row.map((x,j) => j === player ? v : x) : row))}
+                    style={styles.playerInputBox} textAlign="right" placeholder={`بازیکن ${team * 2 + player + 1}`} placeholderTextColor={C.muted}/>
+                ))}
+              </View>
+            ))}
+            <Text style={styles.note}>هر تیم در نوبت خودش یک نفر سرنخ می‌ده و نفر دوم حدس می‌زنه. نقش‌ها در نوبت بعدی جابه‌جا می‌شن.</Text>
+            <AppButton title="شروع بازی" onPress={startTen} />
+          </ScrollView>
+        </KeyboardAvoidingView>
+      )}
+
+      {screen === 'tenClue' && (
         <View style={styles.screen}>
           <Header title="۱۰ از ۱۰، ولی..." onBack={resetToHome} />
-          <View style={styles.centerContent}>
-            <Text style={styles.eyebrow}>RATE THE CHAOS</Text>
-            <View style={styles.tenCard}>
-              <Text style={styles.tenNumber}>10/10</Text>
-              <View style={styles.cardLine} />
-              <Text style={styles.prompt}>{prompt}</Text>
-              <Text style={styles.cardHint}>حالا نوبت شماست: چند از ۱۰؟</Text>
+          <ScrollView contentContainerStyle={styles.gamePlayContent}>
+            <View style={styles.scoreRow}>
+              {[0,1].map(i => <View key={i} style={[styles.scoreCard, activeTeam === i && styles.scoreCardActive]}>
+                <Text style={styles.scoreTeam}>{teamNames[i] || `تیم ${i+1}`}</Text>
+                <Text style={styles.scoreValue}>{scores[i]}</Text>
+              </View>)}
             </View>
-            <Text style={styles.mutedCenter}>هر نفر نظرش رو بگه؛ دلیل آوردن آزاد، قضاوت ممنوع!</Text>
-            <AppButton title="یکی دیگه 🎲" onPress={nextPrompt} />
-            <AppButton title="برگشت به خانه" secondary onPress={resetToHome} />
+            <Text style={styles.eyebrow}>نوبت {teamNames[activeTeam]}</Text>
+            <View style={styles.tenCard}>
+              <Text style={styles.cardHint}>سرنخ‌دهنده</Text>
+              <Text style={styles.prompt}>{teamPlayers[activeTeam][speakerIndex[activeTeam]] || 'بازیکن'}</Text>
+              <View style={styles.cardLine}/>
+              <Text style={styles.cardHint}>عدد مخفی این نوبت</Text>
+              <Text style={styles.secretNumber}>{secretNumber}</Text>
+              <Text style={styles.cardHint}>این عدد رو به هم‌تیمی‌ات نگو؛ با یه جمله‌ی «۱۰ از ۱۰، ولی...» برسونش.</Text>
+            </View>
+            <Text style={styles.mutedCenter}>گوشی رو فقط سرنخ‌دهنده ببینه. وقتی آماده شدین، عدد رو پنهان کن.</Text>
+            <AppButton title="عدد رو پنهان کن؛ شروع حدس" onPress={beginGuess}/>
+          </ScrollView>
+        </View>
+      )}
+
+      {screen === 'tenGuess' && (
+        <View style={styles.screen}>
+          <Header title="حدس هم‌تیمی" onBack={() => setScreen('tenClue')} />
+          <View style={styles.centerContent}>
+            <Text style={styles.eyebrow}>GUESS THE NUMBER</Text>
+            <Text style={styles.prompt}>هم‌تیمی‌ات چه عددی رو منتقل کرد؟</Text>
+            <Text style={styles.cardHint}>تیم: {teamNames[activeTeam]}</Text>
+            <View style={styles.numberGrid}>
+              {[1,2,3,4,5,6,7,8,9].map(n => (
+                <TouchableOpacity key={n} onPress={() => submitGuess(n)} style={styles.numberButton}>
+                  <Text style={styles.numberButtonText}>{n}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        </View>
+      )}
+
+      {screen === 'tenCheck' && (
+        <View style={styles.screen}>
+          <Header title="ثبت نتیجه" onBack={resetToHome} />
+          <View style={styles.centerContent}>
+            <Text style={styles.eyebrow}>CHECK THE ANSWER</Text>
+            <View style={styles.tenCard}>
+              <Text style={styles.cardHint}>عدد اصلی</Text>
+              <Text style={styles.secretNumber}>{secretNumber}</Text>
+              <View style={styles.cardLine}/>
+              <Text style={styles.cardHint}>حدس هم‌تیمی</Text>
+              <Text style={[styles.secretNumber, { color: guess === secretNumber ? C.green : C.red }]}>{guess ?? '—'}</Text>
+              <Text style={styles.cardHint}>آیا حدس درست بود؟</Text>
+            </View>
+            <AppButton title="✓ درست بود؛ یک امتیاز" onPress={() => finishTenTurn(true)}/>
+            <AppButton title="✕ اشتباه بود؛ بدون امتیاز" danger onPress={() => finishTenTurn(false)}/>
+            <Text style={styles.mutedCenter}>امتیازدهی با تأیید شما انجام می‌شه.</Text>
           </View>
         </View>
       )}
@@ -301,7 +367,7 @@ export default function App() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.bg },
-  homeContent: { paddingHorizontal: 22, paddingTop: 22, paddingBottom: 28 },
+  homeContent: { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 28 },
   brandRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, marginBottom: 26 },
   logo: { width: 48, height: 48, borderRadius: 15, backgroundColor: C.purple2, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#B88AD5' },
   logoText: { color: '#FFF', fontSize: 27, fontWeight: '900', fontStyle: 'italic' },
@@ -334,7 +400,20 @@ const styles = StyleSheet.create({
   tenCard: { width: '100%', backgroundColor: C.panel, borderRadius: 26, borderWidth: 1, borderColor: C.border, paddingHorizontal: 24, paddingVertical: 30, alignItems: 'center', marginBottom: 18 },
   tenNumber: { color: C.purple, fontSize: 17, fontWeight: '900', letterSpacing: 3 },
   cardLine: { width: 42, height: 2, backgroundColor: C.red, marginVertical: 22 },
-  prompt: { color: C.text, fontSize: 25, lineHeight: 39, fontWeight: '800', textAlign: 'center' },
+  prompt: { color: C.text, fontSize: 23, lineHeight: 35, fontWeight: '800', textAlign: 'center' },
+  teamSetupCard: { backgroundColor: C.panel, borderWidth: 1, borderRadius: 18, padding: 14, marginBottom: 12, gap: 8 },
+  teamNameInput: { color: C.text, fontSize: 16, fontWeight: '900', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.border },
+  playerInputBox: { backgroundColor: C.panel2, color: C.text, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 13 },
+  gamePlayContent: { flexGrow: 1, justifyContent: 'center', paddingBottom: 28, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  scoreRow: { flexDirection: 'row', gap: 10, marginBottom: 24 },
+  scoreCard: { flex: 1, borderRadius: 16, borderWidth: 1, borderColor: C.border, backgroundColor: C.panel, padding: 14, alignItems: 'center' },
+  scoreCardActive: { borderColor: C.purple, backgroundColor: '#281D32' },
+  scoreTeam: { color: C.muted, fontSize: 12, fontWeight: '800' },
+  scoreValue: { color: C.text, fontSize: 28, fontWeight: '900', marginTop: 4 },
+  secretNumber: { color: C.purple, fontSize: 72, fontWeight: '900', textAlign: 'center', marginVertical: 8 },
+  numberGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12, maxWidth: 330, marginTop: 26 },
+  numberButton: { width: 88, height: 76, borderRadius: 18, backgroundColor: C.panel2, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
+  numberButtonText: { color: C.text, fontSize: 30, fontWeight: '900' },
   cardHint: { color: C.muted, fontSize: 12, marginTop: 22 },
   mutedCenter: { color: C.muted, fontSize: 11, textAlign: 'center', lineHeight: 19, marginBottom: 17, paddingHorizontal: 8 },
   button: { backgroundColor: C.purple2, borderRadius: 15, minHeight: 52, width: '100%', alignItems: 'center', justifyContent: 'center', marginTop: 10, borderWidth: 1, borderColor: '#9868B4' },
