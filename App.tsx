@@ -235,7 +235,7 @@ export default function App() {
             <Text style={styles.cardHint}>تیم: {teamNames[activeTeam]}</Text>
             <View style={styles.numberGrid}>
               {[1,2,3,4,5,6,7,8,9].map(n => (
-                <TouchableOpacity key={n} onPress={() => submitGuess(n)} style={styles.numberButton}>
+                <TouchableOpacity key={n} onPress={() => submitGuess(n)} style={[styles.numberButton, { width: Math.min(88, (width - 80) / 3), height: Math.min(76, (width - 80) / 3) }]}>
                   <Text style={styles.numberButtonText}>{n}</Text>
                 </TouchableOpacity>
               ))}

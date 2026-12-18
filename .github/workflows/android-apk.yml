@@ -1,4 +1,3 @@
-
 name: Android APK
 
 on:
@@ -27,16 +26,19 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Check Expo dependency versions
+        run: npx expo install --check
+
       - name: Generate Android project
         run: npx expo prebuild --platform android --no-install
 
-      - name: Build Release APK
+      - name: Build arm64 release APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleRelease
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: MadMates-release-apk
+          name: MadMates-arm64-release-apk
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error

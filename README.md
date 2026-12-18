@@ -1,46 +1,23 @@
 # MadMates
 
-مجموعه بازی‌های دورهمی، آفلاین و مناسب اجرای نوبتی روی یک گوشی.
+Offline party games for one shared Android phone. Current build targets **arm64-v8a only**.
 
-## امکانات نسخه 0.1
-- **۱۰ از ۱۰، ولی...**: کارت‌های تصادفی فارسی و بدون تکرار تا پایان دسته.
-- **جاسوس**: انتخاب اسم بازیکن‌ها، انتخاب دسته کلمات، تعیین تعداد جاسوس‌ها و پخش مخفیانه نقش‌ها.
-- رابط فارسی با تم تیره و حال‌وهوای Gothic.
-- بدون نیاز به اینترنت هنگام بازی.
+## Games
+- **10/10, but...**: two teams of two. Each turn, one teammate sees a hidden number from 1–9 and gives a spoken “10/10, but…” clue. Their teammate guesses the number. Correct answers score one point; incorrect answers score zero. Teammates alternate clue-giver roles on their team's next turn.
+- **Spy**: pass-the-phone hidden roles with word categories.
 
-## پیش‌نیازها
-- Node.js 20 یا بالاتر
-- npm
-- برای اجرای اندروید: Android SDK و Java 17 (یا Android Studio برای نصب SDK)
+## Stack
+- Expo SDK 54 / React Native / TypeScript
+- Native audio playback with Expo Audio (short bundled WAV effects)
+- Offline gameplay; no network needed during play
 
-## اجرا
-```bash
-npm install
-npx expo start
-```
-برای باز کردن روی گوشی، اپ Expo Go را نصب کن و QR را اسکن کن. برای ساخت APK مستقل، مراحل پایین را انجام بده.
+## Build
+GitHub Actions builds a standalone Release APK for arm64-v8a and uploads it as `MadMates-arm64-release-apk`.
 
-## ساخت APK محلی
+Local:
 ```bash
 npm install
 npx expo prebuild --platform android
 cd android
-./gradlew assembleDebug
+./gradlew assembleRelease
 ```
-خروجی:
-`android/app/build/outputs/apk/debug/app-debug.apk`
-
-## ساخت APK با GitHub Actions
-Workflow داخل `.github/workflows/android-apk.yml` قرار دارد. با هر Push به `main` یا اجرای دستی، پروژه را prebuild می‌کند، APK دیباگ می‌سازد و به‌عنوان Artifact نگه می‌دارد.
-
-## ساختار
-- `App.tsx`: رابط کاربری و جریان فعلی بازی‌ها
-- `app.json`: تنظیمات Expo و شناسه اندروید
-- `.github/workflows/`: گردش‌کار ساخت APK
-
-## نقشه راه پیشنهادی
-- افزودن بسته‌های سؤال بیشتر برای ۱۰ از ۱۰
-- امکان تنظیم زمان و قوانین دور جاسوس
-- صفحه رأی‌گیری و نمایش نتیجه جاسوس
-- بازی‌های جدید به شکل ماژول مستقل
-- ذخیره تنظیمات و آمار بازی‌ها به‌صورت محلی
