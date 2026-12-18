@@ -1,25 +1,26 @@
 import React, { useMemo, useState } from 'react';
 import {
-  SafeAreaView, View, Text, TouchableOpacity, StyleSheet, ScrollView,
+  SafeAreaView, View, Text as NativeText, TouchableOpacity, StyleSheet, ScrollView,
   TextInput, StatusBar, Alert, KeyboardAvoidingView, Platform, useWindowDimensions
 } from 'react-native';
 import { useAudioPlayer } from 'expo-audio';
 import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
+import { useFonts, Vazirmatn_400Regular, Vazirmatn_700Bold } from '@expo-google-fonts/vazirmatn';
 
 type Screen = 'home' | 'tenSetup' | 'tenClue' | 'tenGuess' | 'tenCheck' | 'spySetup' | 'spyDeal' | 'spyDiscussion';
 type Category = 'همه‌چی' | 'فیلم و سریال' | 'خوراکی' | 'مکان‌ها' | 'اشیا';
 
 const C = {
-  bg: '#100D14',
-  panel: '#1A1520',
-  panel2: '#241B2B',
-  border: '#39283F',
-  purple: '#A66BCE',
-  purple2: '#70418F',
-  red: '#C45B70',
-  text: '#F5EFF8',
-  muted: '#A99EAF',
-  green: '#8CC7A0',
+  bg: '#080808',
+  panel: '#151515',
+  panel2: '#202020',
+  border: '#383838',
+  purple: '#F2F2F2',
+  purple2: '#E5E5E5',
+  red: '#858585',
+  text: '#FAFAFA',
+  muted: '#A6A6A6',
+  green: '#FFFFFF',
 };
 
 const words: Record<Exclude<Category, 'همه‌چی'>, string[]> = {
@@ -33,6 +34,12 @@ const categories: Category[] = ['همه‌چی', 'فیلم و سریال', 'خو
 
 function randomItem<T,>(items: T[]): T {
   return items[Math.floor(Math.random() * items.length)];
+}
+
+function Text(props: React.ComponentProps<typeof NativeText>) {
+  const flat = StyleSheet.flatten(props.style) || {};
+  const isBold = ['600', '700', '800', '900', 'bold'].includes(String(flat.fontWeight));
+  return <NativeText {...props} style={[{ fontFamily: isBold ? 'Vazirmatn_700Bold' : 'Vazirmatn_400Regular' }, props.style]} />;
 }
 
 function AppButton({ title, onPress, secondary = false, danger = false, disabled = false }: {
@@ -58,6 +65,7 @@ function Header({ title, onBack }: { title: string; onBack?: () => void }) {
 
 export default function App() {
   const { width } = useWindowDimensions();
+  const [fontsLoaded] = useFonts({ Vazirmatn_400Regular, Vazirmatn_700Bold });
   const compact = width < 370;
   const tapSound = useAudioPlayer(require('./assets/sfx/tap.wav'));
   const correctSound = useAudioPlayer(require('./assets/sfx/correct.wav'));
@@ -155,7 +163,7 @@ export default function App() {
           </View>
           <Text style={styles.sectionTitle}>بازی‌ها <Text style={styles.sectionCount}>۰۲</Text></Text>
           <TouchableOpacity style={styles.gameCard} activeOpacity={0.85} onPress={() => setScreen('tenSetup')}>
-            <View style={[styles.gameIcon, { backgroundColor: '#38223E' }]}><Text style={styles.gameIconText}>10</Text></View>
+            <View style={[styles.gameIcon, { backgroundColor: '#242424' }]}><Text style={styles.gameIconText}>10</Text></View>
             <View style={styles.gameInfo}>
               <Text style={styles.gameTitle}>۱۰ از ۱۰، ولی...</Text>
               <Text style={styles.gameDesc}>عدد رو با یه سناریو به هم‌تیمی‌ات برسون!</Text>
@@ -164,7 +172,7 @@ export default function App() {
             <Text style={styles.chevron}>‹</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.gameCard} activeOpacity={0.85} onPress={() => setScreen('spySetup')}>
-            <View style={[styles.gameIcon, { backgroundColor: '#3A202B' }]}><Text style={styles.spyIcon}>◉</Text></View>
+            <View style={[styles.gameIcon, { backgroundColor: '#242424' }]}><Text style={styles.spyIcon}>◉</Text></View>
             <View style={styles.gameInfo}>
               <Text style={styles.gameTitle}>جاسوس</Text>
               <Text style={styles.gameDesc}>همه یه کلمه دارن؛ جز کسی که نباید بفهمه!</Text>
@@ -185,7 +193,7 @@ export default function App() {
             <Text style={styles.setupTitle}>دو تیم، چهار بازیکن</Text>
             <Text style={styles.setupSub}>اسم تیم‌ها و بازیکن‌ها رو وارد کنین.</Text>
             {[0, 1].map(team => (
-              <View key={team} style={[styles.teamSetupCard, { borderColor: team === 0 ? C.purple2 : '#75404D' }]}>
+              <View key={team} style={[styles.teamSetupCard, { borderColor: team === 0 ? C.purple2 : '#666666' }]}>
                 <TextInput value={teamNames[team]} onChangeText={v => setTeamNames(prev => prev.map((x,i) => i === team ? v : x))}
                   style={styles.teamNameInput} textAlign="right" placeholder={team === 0 ? 'نام تیم اول' : 'نام تیم دوم'} placeholderTextColor={C.muted}/>
                 {[0, 1].map(player => (
@@ -367,65 +375,65 @@ export default function App() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.bg },
-  homeContent: { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 28 },
-  brandRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, marginBottom: 26 },
-  logo: { width: 48, height: 48, borderRadius: 15, backgroundColor: C.purple2, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#B88AD5' },
+  homeContent: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 18, flexGrow: 1 },
+  brandRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 12, marginBottom: 16 },
+  logo: { width: 48, height: 48, borderRadius: 15, backgroundColor: C.purple2, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#E5E5E5' },
   logoText: { color: '#FFF', fontSize: 27, fontWeight: '900', fontStyle: 'italic' },
   brand: { color: C.text, fontSize: 23, fontWeight: '900', letterSpacing: 1 },
   tagline: { color: C.muted, fontSize: 11, marginTop: 2, textAlign: 'right' },
-  hero: { backgroundColor: C.panel, borderRadius: 24, padding: 23, minHeight: 218, overflow: 'hidden', borderWidth: 1, borderColor: C.border, marginBottom: 27 },
+  hero: { backgroundColor: C.panel, borderRadius: 24, padding: 22, minHeight: 190, overflow: 'hidden', borderWidth: 1, borderColor: C.border, marginBottom: 27 },
   eyebrow: { color: C.purple, fontSize: 10, fontWeight: '800', letterSpacing: 2, textAlign: 'center', marginBottom: 12 },
-  heroTitle: { color: C.text, fontSize: 36, lineHeight: 44, fontWeight: '900', textAlign: 'right' },
+  heroTitle: { color: C.text, fontSize: 39, lineHeight: 49, fontWeight: '900', textAlign: 'right' },
   heroSub: { color: C.muted, fontSize: 13, lineHeight: 22, textAlign: 'right', marginTop: 10, maxWidth: '82%' },
-  heroOrb: { position: 'absolute', width: 145, height: 145, borderRadius: 100, borderWidth: 1, borderColor: '#654176', right: -62, top: 22, opacity: 0.65 },
+  heroOrb: { position: 'absolute', width: 145, height: 145, borderRadius: 100, borderWidth: 1, borderColor: '#666666', right: -62, top: 22, opacity: 0.65 },
   sectionTitle: { color: C.text, fontSize: 19, fontWeight: '800', textAlign: 'right', marginBottom: 13 },
   sectionCount: { color: C.purple, fontSize: 12 },
   gameCard: { backgroundColor: C.panel, borderWidth: 1, borderColor: C.border, borderRadius: 19, padding: 15, flexDirection: 'row-reverse', alignItems: 'center', marginBottom: 12, gap: 13 },
   gameIcon: { width: 54, height: 54, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  gameIconText: { color: '#E9C8FF', fontSize: 21, fontWeight: '900' },
-  spyIcon: { color: '#F0B6C1', fontSize: 27 },
+  gameIconText: { color: '#FFFFFF', fontSize: 21, fontWeight: '900' },
+  spyIcon: { color: '#FFFFFF', fontSize: 27 },
   gameInfo: { flex: 1 },
-  gameTitle: { color: C.text, textAlign: 'right', fontWeight: '800', fontSize: 15 },
-  gameDesc: { color: C.muted, textAlign: 'right', fontSize: 11, marginTop: 5, lineHeight: 17 },
+  gameTitle: { color: C.text, textAlign: 'right', fontWeight: '800', fontSize: 17 },
+  gameDesc: { color: C.muted, textAlign: 'right', fontSize: 13, marginTop: 5, lineHeight: 19 },
   gameMeta: { color: C.purple, textAlign: 'right', fontSize: 10, marginTop: 7 },
   chevron: { color: C.muted, fontSize: 28 },
   footer: { marginTop: 18, alignItems: 'center' },
   footerText: { color: '#716779', fontSize: 10 },
-  screen: { flex: 1, paddingHorizontal: 22 },
-  header: { height: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  screen: { flex: 1, paddingHorizontal: 18 },
+  header: { height: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   back: { width: 38, height: 38, borderRadius: 12, backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center' },
   backText: { color: C.text, fontSize: 30, lineHeight: 32 },
   headerTitle: { color: C.text, fontSize: 16, fontWeight: '800' },
-  centerContent: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingBottom: 24 },
-  tenCard: { width: '100%', backgroundColor: C.panel, borderRadius: 26, borderWidth: 1, borderColor: C.border, paddingHorizontal: 24, paddingVertical: 30, alignItems: 'center', marginBottom: 18 },
+  centerContent: { flex: 1, justifyContent: 'flex-start', alignItems: 'center', paddingTop: 18, paddingBottom: 18 },
+  tenCard: { width: '100%', backgroundColor: C.panel, borderRadius: 26, borderWidth: 1, borderColor: C.border, paddingHorizontal: 24, paddingVertical: 24, alignItems: 'center', marginBottom: 18 },
   tenNumber: { color: C.purple, fontSize: 17, fontWeight: '900', letterSpacing: 3 },
   cardLine: { width: 42, height: 2, backgroundColor: C.red, marginVertical: 22 },
   prompt: { color: C.text, fontSize: 23, lineHeight: 35, fontWeight: '800', textAlign: 'center' },
   teamSetupCard: { backgroundColor: C.panel, borderWidth: 1, borderRadius: 18, padding: 14, marginBottom: 12, gap: 8 },
-  teamNameInput: { color: C.text, fontSize: 16, fontWeight: '900', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.border },
-  playerInputBox: { backgroundColor: C.panel2, color: C.text, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 13 },
+  teamNameInput: { fontFamily: 'Vazirmatn_700Bold', color: C.text, fontSize: 16, fontWeight: '900', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.border },
+  playerInputBox: { fontFamily: 'Vazirmatn_400Regular', backgroundColor: C.panel2, color: C.text, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 13 },
   gamePlayContent: { flexGrow: 1, justifyContent: 'center', paddingBottom: 28, width: '100%', maxWidth: 560, alignSelf: 'center' },
   scoreRow: { flexDirection: 'row', gap: 10, marginBottom: 24 },
   scoreCard: { flex: 1, borderRadius: 16, borderWidth: 1, borderColor: C.border, backgroundColor: C.panel, padding: 14, alignItems: 'center' },
-  scoreCardActive: { borderColor: C.purple, backgroundColor: '#281D32' },
+  scoreCardActive: { borderColor: C.purple, backgroundColor: '#292929' },
   scoreTeam: { color: C.muted, fontSize: 12, fontWeight: '800' },
-  scoreValue: { color: C.text, fontSize: 28, fontWeight: '900', marginTop: 4 },
-  secretNumber: { color: C.purple, fontSize: 72, fontWeight: '900', textAlign: 'center', marginVertical: 8 },
+  scoreValue: { color: C.text, fontSize: 34, fontWeight: '900', marginTop: 4 },
+  secretNumber: { color: C.purple, fontSize: 84, fontWeight: '900', textAlign: 'center', marginVertical: 8 },
   numberGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12, maxWidth: 330, marginTop: 26 },
-  numberButton: { width: 88, height: 76, borderRadius: 18, backgroundColor: C.panel2, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
-  numberButtonText: { color: C.text, fontSize: 30, fontWeight: '900' },
+  numberButton: { width: 92, height: 82, borderRadius: 18, backgroundColor: C.panel2, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
+  numberButtonText: { color: C.text, fontSize: 34, fontWeight: '900' },
   cardHint: { color: C.muted, fontSize: 12, marginTop: 22 },
   mutedCenter: { color: C.muted, fontSize: 11, textAlign: 'center', lineHeight: 19, marginBottom: 17, paddingHorizontal: 8 },
-  button: { backgroundColor: C.purple2, borderRadius: 15, minHeight: 52, width: '100%', alignItems: 'center', justifyContent: 'center', marginTop: 10, borderWidth: 1, borderColor: '#9868B4' },
+  button: { backgroundColor: C.purple2, borderRadius: 15, minHeight: 58, width: '100%', alignItems: 'center', justifyContent: 'center', marginTop: 10, borderWidth: 1, borderColor: '#FFFFFF' },
   buttonSecondary: { backgroundColor: C.panel, borderColor: C.border },
-  buttonDanger: { backgroundColor: '#612B3A', borderColor: C.red },
-  buttonText: { color: '#FFF', fontWeight: '800', fontSize: 14 },
+  buttonDanger: { backgroundColor: '#303030', borderColor: C.red },
+  buttonText: { color: C.bg, fontWeight: '800', fontSize: 16 },
   setupContent: { paddingBottom: 28 },
-  setupTitle: { color: C.text, fontSize: 23, fontWeight: '900', textAlign: 'right', marginTop: 14 },
+  setupTitle: { color: C.text, fontSize: 26, fontWeight: '900', textAlign: 'right', marginTop: 14 },
   setupSub: { color: C.muted, fontSize: 12, textAlign: 'right', marginTop: 7, marginBottom: 18 },
   playerRow: { flexDirection: 'row-reverse', alignItems: 'center', backgroundColor: C.panel, borderRadius: 13, borderWidth: 1, borderColor: C.border, marginBottom: 8, paddingHorizontal: 12, minHeight: 48 },
   playerNumber: { color: C.purple, fontSize: 11, fontWeight: '800', width: 30, textAlign: 'center' },
-  playerInput: { flex: 1, color: C.text, fontSize: 13, paddingVertical: 10 },
+  playerInput: { fontFamily: 'Vazirmatn_400Regular', flex: 1, color: C.text, fontSize: 13, paddingVertical: 10 },
   remove: { color: C.red, fontSize: 23, paddingHorizontal: 5 },
   inlineActions: { flexDirection: 'row-reverse', marginTop: 2, marginBottom: 15 },
   smallAction: { paddingVertical: 9, paddingHorizontal: 12, borderRadius: 10, backgroundColor: C.panel2 },
@@ -433,9 +441,9 @@ const styles = StyleSheet.create({
   fieldTitle: { color: C.text, fontSize: 14, fontWeight: '800', textAlign: 'right', marginTop: 12, marginBottom: 10 },
   chips: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 7 },
   chip: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 20, backgroundColor: C.panel, borderWidth: 1, borderColor: C.border },
-  chipActive: { backgroundColor: '#422C50', borderColor: C.purple },
+  chipActive: { backgroundColor: '#3A3A3A', borderColor: C.purple },
   chipText: { color: C.muted, fontSize: 11 },
-  chipTextActive: { color: '#F1DFFF', fontWeight: '800' },
+  chipTextActive: { color: '#FFFFFF', fontWeight: '800' },
   spyCounter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 22, marginBottom: 8 },
   counterButton: { width: 38, height: 38, borderRadius: 12, backgroundColor: C.panel2, alignItems: 'center', justifyContent: 'center' },
   counterText: { color: C.text, fontSize: 22 },
